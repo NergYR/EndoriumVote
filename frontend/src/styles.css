@@ -1,0 +1,532 @@
+@import url("https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Space+Grotesk:wght@500;700&display=swap");
+
+:root {
+  --bg: #f5f9ff;
+  --surface: rgba(255, 255, 255, 0.84);
+  --surface-strong: #ffffff;
+  --text: #0a1221;
+  --muted: #56718d;
+  --primary: #4a89ff;
+  --accent: #45b3ff;
+  --cyan: #48f0ff;
+  --ice: #a1ffff;
+  --border: rgba(74, 137, 255, 0.18);
+  --shadow: 0 24px 80px rgba(27, 74, 153, 0.16);
+  --success: #2fce91;
+  --warning: #ffab4d;
+  --danger: #ff6d6d;
+  --radius-lg: 28px;
+  --radius-md: 18px;
+}
+
+:root[data-theme="dark"] {
+  --bg: #050912;
+  --surface: rgba(11, 17, 29, 0.82);
+  --surface-strong: #0d1626;
+  --text: #eef5ff;
+  --muted: #9bb2ca;
+  --border: rgba(161, 255, 255, 0.15);
+  --shadow: 0 24px 80px rgba(0, 0, 0, 0.38);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at top left, rgba(72, 240, 255, 0.18), transparent 30%),
+    radial-gradient(circle at top right, rgba(74, 137, 255, 0.18), transparent 30%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.9), transparent 45%),
+    var(--bg);
+  color: var(--text);
+  font-family: "Manrope", "Segoe UI", sans-serif;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+input,
+select,
+textarea {
+  width: 100%;
+  padding: 0.9rem 1rem;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.7);
+  color: var(--text);
+}
+
+:root[data-theme="dark"] input,
+:root[data-theme="dark"] select,
+:root[data-theme="dark"] textarea {
+  background: rgba(18, 27, 45, 0.82);
+}
+
+label {
+  display: grid;
+  gap: 0.5rem;
+  color: var(--muted);
+}
+
+.app-shell {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+.sidebar {
+  padding: 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  background: linear-gradient(180deg, rgba(9, 18, 34, 0.94), rgba(74, 137, 255, 0.2));
+  color: white;
+}
+
+.brand-block h1,
+.hero-copy h1,
+.public-hero h1 {
+  margin: 0;
+  font-size: clamp(2rem, 4vw, 3.5rem);
+  line-height: 1;
+  font-family: "Space Grotesk", "Manrope", sans-serif;
+}
+
+.brand-kicker,
+.eyebrow {
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  font-size: 0.75rem;
+  color: var(--accent);
+}
+
+.nav-list,
+.stack {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.nav-link,
+.ghost-button,
+.secondary-button,
+.primary-button,
+.wizard-step,
+.danger-button {
+  border: 0;
+  border-radius: 16px;
+  padding: 0.9rem 1rem;
+  cursor: pointer;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+}
+
+.nav-link {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.nav-link.active,
+.select-card.active,
+.wizard-step.active {
+  background: linear-gradient(120deg, var(--primary), var(--accent));
+  color: white;
+  box-shadow: 0 14px 40px rgba(74, 137, 255, 0.28);
+}
+
+.sidebar-footer {
+  margin-top: auto;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.ghost-button {
+  background: rgba(255, 255, 255, 0.08);
+  color: inherit;
+}
+
+.secondary-button {
+  background: rgba(74, 137, 255, 0.12);
+  color: var(--text);
+}
+
+.primary-button {
+  background: linear-gradient(120deg, var(--primary), var(--cyan));
+  color: #061224;
+  font-weight: 700;
+}
+
+.danger-button {
+  background: rgba(255, 109, 109, 0.18);
+  color: var(--text);
+}
+
+.danger-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.content-shell {
+  padding: 2rem;
+  display: grid;
+  align-content: start;
+  gap: 1.5rem;
+}
+
+.topbar,
+.hero-banner,
+.panel,
+.stat-card,
+.election-card,
+.hero-card,
+.login-card,
+.results-card,
+.category-card,
+.card-grid,
+.public-hero {
+  background: var(--surface);
+  backdrop-filter: blur(18px);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+}
+
+.topbar,
+.hero-banner,
+.panel,
+.hero-card,
+.public-hero {
+  border-radius: var(--radius-lg);
+}
+
+.panel,
+.hero-banner,
+.hero-card,
+.public-hero,
+.results-card,
+.category-card,
+.stat-card,
+.election-card,
+.card-grid {
+  padding: 1.4rem;
+  animation: fadeSlideIn 0.32s ease;
+}
+
+.page-grid {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.two-columns {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.full-span {
+  grid-column: 1 / -1;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.stat-card {
+  border-radius: 24px;
+}
+
+.stat-card span {
+  display: block;
+  color: var(--muted);
+}
+
+.stat-card strong {
+  font-size: 2rem;
+}
+
+.panel-header,
+.topbar,
+.hero-banner,
+.row-actions,
+.results-row-meta,
+.category-header,
+.results-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.panel-header h2,
+.panel-header h3,
+.hero-banner h2,
+.election-card h3,
+.category-card h3,
+.results-card h2 {
+  margin: 0;
+  font-family: "Space Grotesk", "Manrope", sans-serif;
+}
+
+.role-chip,
+.status-pill,
+.soft-tag {
+  padding: 0.45rem 0.8rem;
+  border-radius: 999px;
+  background: rgba(74, 137, 255, 0.12);
+  color: var(--text);
+  font-size: 0.85rem;
+}
+
+.status-open {
+  background: rgba(47, 206, 145, 0.14);
+}
+
+.status-closed,
+.status-archived {
+  background: rgba(255, 171, 77, 0.18);
+}
+
+.tag-wrap,
+.selection-grid,
+.nominee-grid,
+.wizard-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.list-row,
+.election-card {
+  display: grid;
+  gap: 1rem;
+}
+
+.table-grid {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.auth-page,
+.center-panel,
+.public-page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 2rem;
+}
+
+.hero-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(320px, 420px);
+  gap: 1.25rem;
+  width: min(1160px, 100%);
+  overflow: hidden;
+  background:
+    linear-gradient(135deg, rgba(10, 18, 33, 0.96), rgba(74, 137, 255, 0.3)),
+    var(--surface);
+  color: white;
+}
+
+.login-card {
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.form-error,
+.lock-banner,
+.success-banner {
+  padding: 0.85rem 1rem;
+  border-radius: 16px;
+}
+
+.form-error {
+  background: rgba(255, 109, 109, 0.14);
+}
+
+.lock-banner {
+  background: rgba(255, 171, 77, 0.14);
+}
+
+.success-banner {
+  background: rgba(47, 206, 145, 0.16);
+}
+
+.selection-columns,
+.grid-two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.select-card,
+.nominee-card {
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 1rem;
+  background: rgba(255, 255, 255, 0.5);
+  text-align: left;
+  cursor: pointer;
+}
+
+.file-upload input[type="file"] {
+  margin-top: 0.45rem;
+}
+
+.image-field {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.image-preview-frame {
+  max-width: 100%;
+  overflow: hidden;
+  border-radius: 18px;
+  border: 1px solid var(--border);
+  background: rgba(74, 137, 255, 0.08);
+}
+
+.image-preview,
+.banner-image {
+  display: block;
+  width: 100%;
+  max-height: 220px;
+  object-fit: cover;
+}
+
+.tiny-logo {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  object-fit: cover;
+  border: 1px solid var(--border);
+  margin-bottom: 0.45rem;
+}
+
+.nominee-image {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  margin-bottom: 0.55rem;
+}
+
+.link-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+}
+
+.result-name {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+:root[data-theme="dark"] .select-card,
+:root[data-theme="dark"] .nominee-card {
+  background: rgba(15, 22, 38, 0.88);
+}
+
+.nominee-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+.nominee-card input {
+  width: auto;
+  margin-bottom: 0.75rem;
+}
+
+.public-page {
+  align-content: start;
+  gap: 1.5rem;
+  max-width: 1080px;
+  margin: 0 auto;
+}
+
+.public-hero {
+  width: 100%;
+}
+
+.progress-track {
+  width: 100%;
+  height: 14px;
+  border-radius: 999px;
+  background: rgba(74, 137, 255, 0.12);
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--primary), var(--cyan));
+}
+
+.results-row {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.helper-text,
+.hero-copy p,
+.election-card p,
+.list-row p,
+.category-card p,
+.results-card p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.nested-panel {
+  border-radius: 22px;
+}
+
+@keyframes fadeSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 1024px) {
+  .app-shell,
+  .hero-card,
+  .two-columns,
+  .selection-columns,
+  .grid-two,
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .content-shell,
+  .sidebar,
+  .public-page,
+  .auth-page {
+    padding: 1rem;
+  }
+
+  .topbar,
+  .panel-header,
+  .hero-banner,
+  .row-actions,
+  .link-box {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

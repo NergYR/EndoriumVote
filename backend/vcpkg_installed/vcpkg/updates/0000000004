@@ -1,0 +1,6 @@
+Package: vcpkg-cmake-config
+Version: 2024-05-23
+Architecture: x64-windows
+Multi-Arch: same
+Abi: d85c9cc4cbe87eda0576795a5e44410f2bc04b16ffad4304962b7bd6aa83c242
+Status: install ok half-installed
