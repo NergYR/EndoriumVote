@@ -60,6 +60,12 @@ export const api = {
       token,
       body: JSON.stringify({ refreshToken })
     }),
+  changePassword: (token: string, currentPassword: string, newPassword: string) =>
+    request<{ user: User }>("/api/auth/change-password", {
+      method: "POST",
+      token,
+      body: JSON.stringify({ currentPassword, newPassword })
+    }),
   listUsers: (token: string) =>
     request<{ users: User[] }>("/api/admin/users", { token }),
   createUser: (token: string, payload: Partial<User> & { password: string }) =>

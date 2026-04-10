@@ -7,6 +7,7 @@ export interface User {
   displayName: string;
   role: Role;
   active: boolean;
+  mustChangePassword: boolean;
 }
 
 export interface Group {
@@ -28,6 +29,7 @@ export interface ElectionCategory {
   name: string;
   description?: string;
   imageUrl?: string;
+  excludedVoterIds: string[];
   nominees: Nominee[];
 }
 

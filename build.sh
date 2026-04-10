@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+FRONTEND_DIR="$ROOT_DIR/frontend"
+BACKEND_DIR="$ROOT_DIR/backend"
+
+TARGET="${1:-all}"
+
+build_frontend() {
+  echo "==> Compilation du frontend"
+  cd "$FRONTEND_DIR"
+
+  if [[ ! -d node_modules ]]; then
+    echo "Installation des dependances frontend..."
+    npm install
+  fi
+
+  npm run build
+}
+
+build_backend() {
+  echo "==> Compilation du backend"
+  cd "$BACKEND_DIR"
+  cmake -S . -B build
+  cmake --build build
+}
+
+case "$TARGET" in
+  all)
+    build_frontend
+    build_backend
+    ;;
+  frontend)
+    build_frontend
+    ;;
+  backend)
+    build_backend
+    ;;
+  *)
+    echo "Usage: ./build.sh [all|frontend|backend]"
+    exit 1
+    ;;
+esac
+
+echo "==> Compilation terminee"

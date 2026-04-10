@@ -3,3 +3,4 @@ frontend/dist/
 backend/build/
 backend/storage/uploads/
 *.log
+*.db

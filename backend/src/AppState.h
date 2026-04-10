@@ -48,6 +48,7 @@ class AppState {
     Json::Value issueTokens(const User &user);
     Json::Value refreshTokens(const std::string &refreshToken);
     void logoutTokens(const std::string &accessToken, const std::string &refreshToken);
+    Json::Value changePassword(const User &user, const std::string &currentPassword, const std::string &newPassword);
 
   private:
     mutable std::mutex mutex_;
@@ -63,9 +64,13 @@ class AppState {
     static std::string slug();
     static std::string sanitizeFileName(const std::string &fileName);
     static std::string decodeBase64Payload(const std::string &payload);
+    static std::string dataFilePath();
 
     bool canManageElection(const User &actor, const Election &election) const;
     bool isUserEligibleForElection(const Election &election, const User &user) const;
+    void validateElection(const Election &election) const;
+    void loadState();
+    void saveStateUnlocked() const;
     void seed();
     void ensureElectionLinks(Election &election);
     void hydrateElection(Election &target, const Json::Value &payload);

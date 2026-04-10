@@ -2,30 +2,35 @@ import { useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth";
 
+function defaultTargetForUser(role: "super_admin" | "vote_admin" | "voter") {
+  return role === "voter" ? "/my" : "/admin";
+}
+
 export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { login, user } = useAuth();
-  const [email, setEmail] = useState("superadmin@endorium.dev");
-  const [password, setPassword] = useState("password123");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   if (user) {
-    return <Navigate to="/admin" replace />;
+    return <Navigate to={defaultTargetForUser(user.role)} replace />;
   }
 
-  const target = (location.state as { from?: string } | null)?.from ?? "/admin";
+  const target = (location.state as { from?: string } | null)?.from;
 
   return (
     <div className="auth-page">
       <div className="hero-card">
         <div className="hero-copy">
-          <div className="eyebrow">MVP Endorium Vote</div>
-          <h1>Admin, votez et publiez des résultats dans une interface fluide.</h1>
+          <div className="eyebrow">Endorium Vote</div>
+          <h1>Administrez vos scrutins, vos accès et vos publications depuis une seule plateforme.</h1>
           <p>
-            Le back-office gère les utilisateurs, les groupes, les scrutins, les catégories et les liens
-            publics.
+            La plateforme centralise les utilisateurs, les groupes, les votes, les ouvertures de scrutin
+            et les résultats publics avec une interface plus claire et plus solide.
           </p>
+          <div className="hero-note">Connectez-vous avec le compte qui vous a été attribué par votre administrateur.</div>
         </div>
         <form
           className="login-card stack"
@@ -34,7 +39,7 @@ export function LoginPage() {
             try {
               setError(null);
               await login(email, password);
-              navigate(target, { replace: true });
+              navigate(target ?? "/admin", { replace: true });
             } catch (err) {
               setError(err instanceof Error ? err.message : "Impossible de se connecter");
             }
@@ -57,9 +62,6 @@ export function LoginPage() {
           <button className="primary-button" type="submit">
             Ouvrir la plateforme
           </button>
-          <div className="helper-text">
-            Démo: `superadmin@endorium.dev`, `voteadmin@endorium.dev`, `voter@endorium.dev`
-          </div>
         </form>
       </div>
     </div>

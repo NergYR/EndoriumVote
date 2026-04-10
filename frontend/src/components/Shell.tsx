@@ -3,6 +3,21 @@ import { useAuth } from "../auth";
 import { useTheme } from "../theme";
 import type { Role } from "../types";
 
+function requiresPasswordChange(role: Role) {
+  return role === "super_admin" || role === "vote_admin";
+}
+
+function roleLabel(role: Role) {
+  switch (role) {
+    case "super_admin":
+      return "Super admin";
+    case "vote_admin":
+      return "Admin de vote";
+    case "voter":
+      return "Votant";
+  }
+}
+
 export function ProtectedRoute({ roles }: { roles?: Role[] }) {
   const { user, loading } = useAuth();
   const location = useLocation();
@@ -13,6 +28,10 @@ export function ProtectedRoute({ roles }: { roles?: Role[] }) {
 
   if (!user) {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  }
+
+  if (requiresPasswordChange(user.role) && user.mustChangePassword && location.pathname !== "/change-password") {
+    return <Navigate to="/change-password" replace />;
   }
 
   if (roles && !roles.includes(user.role)) {
@@ -38,8 +57,8 @@ function ShellLayout() {
       <aside className="sidebar">
         <div className="brand-block">
           <div className="brand-kicker">Endorium</div>
-          <h1>Vote Studio</h1>
-          <p>Créez, diffusez et publiez vos scrutins en quelques étapes.</p>
+          <h1>Vote Platform</h1>
+          <p>Pilotez vos scrutins, vos équipes et vos publications avec un back-office plus net.</p>
         </div>
         <nav className="nav-list">
           {(user.role === "super_admin" || user.role === "vote_admin") && (
@@ -82,11 +101,10 @@ function ShellLayout() {
       </aside>
       <main className="content-shell">
         <header className="topbar">
-          <div>
-            <div className="eyebrow">Compte connecté</div>
-            <strong>{user.displayName}</strong>
+          <div className="topbar-account">
+            <div className="eyebrow topbar-kicker">Compte connecté</div>
+            <strong className="topbar-name">{roleLabel(user.role)}</strong>
           </div>
-          <span className="role-chip">{user.role}</span>
         </header>
         <Outlet />
       </main>

@@ -5,15 +5,27 @@ Plateforme de vote MVP en deux applications :
 - `frontend/` : Vite + React + TypeScript
 - `backend/` : API REST C++ avec Drogon
 
-## Comptes de démonstration
+## Compte initial
 
-Le backend seed quelques comptes par défaut :
+Le backend crée uniquement un compte d'amorçage :
 
-- `superadmin@endorium.dev` / `password123`
-- `voteadmin@endorium.dev` / `password123`
-- `voter@endorium.dev` / `password123`
+- `superadmin@endorium.dev` / `ChangeMe123!`
 
 ## Démarrage attendu
+
+## Compilation rapide
+
+Depuis la racine du projet :
+
+```bash
+./build.sh
+```
+
+Options disponibles :
+
+- `./build.sh` ou `./build.sh all` : compile frontend + backend
+- `./build.sh frontend` : compile uniquement le frontend
+- `./build.sh backend` : compile uniquement le backend
 
 ### Frontend
 
@@ -34,8 +46,8 @@ cmake --build build
 ./build/endorium-vote-backend
 ```
 
-## Notes MVP
+## Notes plateforme
 
 - L'authentification utilise des access/refresh tokens opaques stockés en mémoire pour garder le projet localement exécutable sans dépendance JWT additionnelle.
-- Le modèle de données et les contrats JSON suivent le plan validé et peuvent ensuite être branchés sur PostgreSQL.
+- Le backend démarre désormais sans données de démonstration autres que le `super_admin` initial.
 - Les uploads sont stockés localement sous `backend/storage/uploads/`.

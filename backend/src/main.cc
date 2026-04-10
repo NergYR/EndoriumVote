@@ -117,6 +117,23 @@ int main() {
         {Post, Options});
 
     app().registerHandler(
+        "/api/auth/change-password",
+        [state](const HttpRequestPtr &request, std::function<void(const HttpResponsePtr &)> &&callback) {
+            try {
+                auto user = requireUser(state, request);
+                const auto body = parseJson(request);
+                callback(jsonResponse(
+                    state->changePassword(
+                        user,
+                        body.get("currentPassword", "").asString(),
+                        body.get("newPassword", "").asString())));
+            } catch (const std::exception &exception) {
+                callback(errorResponse(exception.what(), k400BadRequest));
+            }
+        },
+        {Post, Options});
+
+    app().registerHandler(
         "/api/auth/me",
         [state](const HttpRequestPtr &request, std::function<void(const HttpResponsePtr &)> &&callback) {
             try {

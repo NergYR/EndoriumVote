@@ -6,6 +6,11 @@ import { useAuth } from "../auth";
 import { Panel } from "../components/Panel";
 import type { ElectionCategory, ElectionDetail, Group, Nominee, User } from "../types";
 
+interface ValidationIssue {
+  step: number;
+  message: string;
+}
+
 function toggleUser(selected: User[], allUsers: User[], userId: string) {
   if (selected.some((user) => user.id === userId)) {
     return selected.filter((user) => user.id !== userId);
@@ -20,6 +25,13 @@ function toggleGroup(selected: Group[], allGroups: Group[], groupId: string) {
   }
   const match = allGroups.find((group) => group.id === groupId);
   return match ? [...selected, match] : selected;
+}
+
+function toggleId(selected: string[], id: string) {
+  if (selected.includes(id)) {
+    return selected.filter((entry) => entry !== id);
+  }
+  return [...selected, id];
 }
 
 function toDateTimeLocal(value?: string) {
@@ -49,6 +61,59 @@ function makePublicPath(slug: string | undefined, prefix: "/vote" | "/results") 
     return "";
   }
   return `${window.location.origin}${prefix}/${slug}`;
+}
+
+function validateDraft(draft: ElectionDetail): ValidationIssue[] {
+  const issues: ValidationIssue[] = [];
+
+  if (!draft.name.trim()) {
+    issues.push({ step: 0, message: "Ajoutez un nom pour le vote." });
+  }
+
+  if (draft.assignedAdmins.length === 0) {
+    issues.push({ step: 1, message: "Sélectionnez au moins un administrateur responsable." });
+  }
+
+  if (draft.participantUsers.length === 0 && draft.participantGroups.length === 0) {
+    issues.push({ step: 2, message: "Ajoutez au moins un participant ou un groupe éligible." });
+  }
+
+  if (draft.categories.length === 0) {
+    issues.push({ step: 3, message: "Créez au moins une catégorie." });
+  }
+
+  draft.categories.forEach((category, categoryIndex) => {
+    if (!category.name.trim()) {
+      issues.push({ step: 3, message: `La catégorie ${categoryIndex + 1} doit avoir un nom.` });
+    }
+
+    if (category.nominees.length === 0) {
+      issues.push({ step: 4, message: `La catégorie ${categoryIndex + 1} doit contenir au moins un nominé.` });
+    }
+
+    category.nominees.forEach((nominee, nomineeIndex) => {
+      if (!nominee.name.trim()) {
+        issues.push({
+          step: 4,
+          message: `Le nominé ${nomineeIndex + 1} de la catégorie ${categoryIndex + 1} doit avoir un nom.`
+        });
+      }
+    });
+  });
+
+  if (draft.opensAt && draft.closesAt && draft.opensAt > draft.closesAt) {
+    issues.push({ step: 5, message: "La date d'ouverture doit être antérieure a la date de clôture." });
+  }
+
+  if (
+    draft.resultsVisibleFrom &&
+    draft.resultsVisibleUntil &&
+    draft.resultsVisibleFrom > draft.resultsVisibleUntil
+  ) {
+    issues.push({ step: 5, message: "La fenetre de visibilité des résultats est incohérente." });
+  }
+
+  return issues;
 }
 
 function SelectionGrid<T extends User | Group>({
@@ -134,14 +199,29 @@ function ImageField({
   );
 }
 
+function QrCodeCard({ title, value }: { title: string; value: string }) {
+  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(value)}`;
+
+  return (
+    <div className="qr-card">
+      <div className="eyebrow">{title}</div>
+      <div className="qr-frame">
+        <img src={qrUrl} alt={`QR code ${title}`} className="qr-image" />
+      </div>
+    </div>
+  );
+}
+
 function CategoryEditor({
   draft,
   onChange,
-  uploadImage
+  uploadImage,
+  voters
 }: {
   draft: ElectionDetail;
   onChange: Dispatch<SetStateAction<ElectionDetail>>;
   uploadImage: (file: File) => Promise<string>;
+  voters: User[];
 }) {
   const updateCategory = (categoryIndex: number, updater: (category: ElectionCategory) => ElectionCategory) => {
     onChange((current) => {
@@ -153,8 +233,11 @@ function CategoryEditor({
 
   return (
     <div className="stack">
-      {draft.categories.map((category, categoryIndex) => (
-        <article className="card-grid" key={category.id}>
+      {draft.categories.map((category, categoryIndex) => {
+        const excludedVoterIds = category.excludedVoterIds ?? [];
+
+        return (
+          <article className="card-grid" key={category.id}>
           <div className="panel-header">
             <h3>Catégorie {categoryIndex + 1}</h3>
             <button
@@ -195,8 +278,37 @@ function CategoryEditor({
               updateCategory(categoryIndex, (current) => ({ ...current, imageUrl: url }));
             }}
           />
-        </article>
-      ))}
+          <div className="stack">
+            <strong>Exclusions de vote pour cette catégorie</strong>
+            <span className="helper-text">
+              Optionnel. Les votants sélectionnés ne verront pas cette catégorie sur leur bulletin.
+            </span>
+            {excludedVoterIds.length > 0 && (
+              <div className="tag-wrap">
+                {excludedVoterIds.map((userId) => {
+                  const user = voters.find((entry) => entry.id === userId);
+                  return (
+                    <span className="soft-tag" key={userId}>
+                      {user?.displayName ?? user?.email ?? "Votant"}
+                    </span>
+                  );
+                })}
+              </div>
+            )}
+            <SelectionGrid
+              items={voters}
+              selectedIds={excludedVoterIds}
+              onToggle={(userId) =>
+                updateCategory(categoryIndex, (current) => ({
+                  ...current,
+                  excludedVoterIds: toggleId(current.excludedVoterIds ?? [], userId)
+                }))
+              }
+            />
+          </div>
+          </article>
+        );
+      })}
       <button
         className="secondary-button"
         type="button"
@@ -210,6 +322,7 @@ function CategoryEditor({
                 name: `Catégorie ${current.categories.length + 1}`,
                 description: "",
                 imageUrl: "",
+                excludedVoterIds: [],
                 nominees: []
               }
             ],
@@ -357,6 +470,7 @@ export function ElectionWizardPage() {
   const [step, setStep] = useState(0);
   const [draft, setDraft] = useState<ElectionDetail>(EMPTY_DRAFT);
   const [copyMessage, setCopyMessage] = useState("");
+  const [validationIssues, setValidationIssues] = useState<ValidationIssue[]>([]);
 
   const usersQuery = useQuery({
     queryKey: ["users"],
@@ -375,6 +489,7 @@ export function ElectionWizardPage() {
   useEffect(() => {
     if (electionQuery.data?.election) {
       setDraft(electionQuery.data.election);
+      setValidationIssues([]);
     }
   }, [electionQuery.data]);
 
@@ -409,10 +524,26 @@ export function ElectionWizardPage() {
     if (!value) {
       return;
     }
-    await navigator.clipboard.writeText(value);
-    setCopyMessage(`${label} copié`);
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopyMessage(`${label} copie`);
+    } catch {
+      setCopyMessage(`Impossible de copier ${label.toLowerCase()}`);
+    }
     window.setTimeout(() => setCopyMessage(""), 1800);
   };
+
+  const saveDraft = async () => {
+    const issues = validateDraft(draft);
+    setValidationIssues(issues);
+    if (issues.length > 0) {
+      setStep(issues[0].step);
+      return;
+    }
+    await saveMutation.mutateAsync();
+  };
+
+  const currentStepIssues = validationIssues.filter((issue) => issue.step === step);
 
   const voteLink = makePublicPath(draft.voteLinkSlug, "/vote");
   const resultsLink = makePublicPath(draft.resultsLinkSlug, "/results");
@@ -432,9 +563,31 @@ export function ElectionWizardPage() {
             </button>
           ))}
         </div>
+        <div className="wizard-summary">
+          <span className="soft-tag">{draft.assignedAdmins.length} admin(s)</span>
+          <span className="soft-tag">
+            {draft.participantUsers.length + draft.participantGroups.length} source(s) de participants
+          </span>
+          <span className="soft-tag">{draft.categories.length} catégorie(s)</span>
+          <span className="soft-tag">
+            {draft.categories.reduce((total, category) => total + category.nominees.length, 0)} nominé(s)
+          </span>
+        </div>
       </Panel>
 
       <Panel title={steps[step]}>
+        {currentStepIssues.length > 0 && (
+          <div className="form-error stack">
+            {currentStepIssues.map((issue) => (
+              <span key={issue.message}>{issue.message}</span>
+            ))}
+          </div>
+        )}
+        {saveMutation.isError && (
+          <div className="form-error">
+            {saveMutation.error instanceof Error ? saveMutation.error.message : "Impossible de sauvegarder ce vote."}
+          </div>
+        )}
         {step === 0 && (
           <div className="stack">
             <label>
@@ -509,7 +662,14 @@ export function ElectionWizardPage() {
           </div>
         )}
 
-        {step === 3 && <CategoryEditor draft={draft} onChange={setDraft} uploadImage={uploadImage} />}
+        {step === 3 && (
+          <CategoryEditor
+            draft={draft}
+            onChange={setDraft}
+            uploadImage={uploadImage}
+            voters={users.filter((user) => user.role === "voter")}
+          />
+        )}
         {step === 4 && <NomineeEditor draft={draft} onChange={setDraft} uploadImage={uploadImage} />}
 
         {step === 5 && (
@@ -555,6 +715,12 @@ export function ElectionWizardPage() {
 
         {step === 6 && (
           <div className="stack">
+            <div className="helper-text">
+              Le lien de vote fonctionne uniquement quand le scrutin est ouvert et pour un utilisateur éligible.
+            </div>
+            <div className="helper-text">
+              Le lien de résultats publics fonctionne après fermeture ou archivage, selon la fenêtre de visibilité configurée.
+            </div>
             <div className="card-grid link-box">
               <div>
                 <div className="eyebrow">Lien de vote</div>
@@ -569,6 +735,7 @@ export function ElectionWizardPage() {
                 Copier
               </button>
             </div>
+            {voteLink && <QrCodeCard title="QR code du lien de vote" value={voteLink} />}
             <div className="card-grid link-box">
               <div>
                 <div className="eyebrow">Lien résultats publics</div>
@@ -583,6 +750,7 @@ export function ElectionWizardPage() {
                 Copier
               </button>
             </div>
+            {resultsLink && <QrCodeCard title="QR code des résultats publics" value={resultsLink} />}
             {copyMessage && <div className="success-banner">{copyMessage}</div>}
           </div>
         )}
@@ -598,8 +766,13 @@ export function ElectionWizardPage() {
           >
             Suivant
           </button>
-          <button className="primary-button" type="button" onClick={() => void saveMutation.mutateAsync()}>
-            Sauvegarder le vote
+          <button
+            className="primary-button"
+            type="button"
+            onClick={() => void saveDraft()}
+            disabled={saveMutation.isPending}
+          >
+            {saveMutation.isPending ? "Sauvegarde..." : "Sauvegarder le vote"}
           </button>
         </div>
       </Panel>

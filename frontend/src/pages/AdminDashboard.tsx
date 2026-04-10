@@ -26,10 +26,10 @@ export function AdminDashboard() {
       <div className="hero-banner">
         <div>
           <div className="eyebrow">Vue d’ensemble</div>
-          <h2>Pilotez vos votes, du brouillon jusqu’aux résultats publics.</h2>
+          <h2>Pilotez vos scrutins, vos accès et vos publications depuis un cockpit unique.</h2>
         </div>
         <Link className="primary-button" to="/admin/elections/new">
-          Nouveau vote
+          Créer un scrutin
         </Link>
       </div>
       <div className="stats-grid">
@@ -50,24 +50,31 @@ export function AdminDashboard() {
             Gérer les groupes
           </Link>
           <Link className="primary-button" to="/admin/elections/new">
-            Ouvrir un onglet de vote
+            Créer un scrutin
           </Link>
           <Link className="secondary-button" to="/admin/elections">
-            Gérer les votes en cours
+            Gérer les scrutins
           </Link>
         </div>
       </Panel>
       <Panel title="Votes récents">
         <div className="stack">
-          {elections.map((election) => (
-            <article className="list-row" key={election.id}>
-              <div>
-                <strong>{election.name}</strong>
-                <p>{election.description || "Aucune description"}</p>
-              </div>
-              <span className={`status-pill status-${election.status}`}>{election.status}</span>
-            </article>
-          ))}
+          {elections.length === 0 ? (
+            <div className="empty-state">
+              <strong>Aucun scrutin pour le moment</strong>
+              <p>Créez votre premier vote pour démarrer la plateforme et organiser les participants.</p>
+            </div>
+          ) : (
+            elections.map((election) => (
+              <article className="list-row" key={election.id}>
+                <div>
+                  <strong>{election.name}</strong>
+                  <p>{election.description || "Aucune description"}</p>
+                </div>
+                <span className={`status-pill status-${election.status}`}>{election.status}</span>
+              </article>
+            ))
+          )}
         </div>
       </Panel>
     </section>

@@ -13,4 +13,4 @@ add_executable(endorium-vote-backend
 )
 
 target_include_directories(endorium-vote-backend PRIVATE src)
-target_link_libraries(endorium-vote-backend PRIVATE Drogon::Drogon OpenSSL::SSL OpenSSL::Crypto)
+target_link_libraries(endorium-vote-backend PRIVATE Drogon::Drogon OpenSSL::SSL OpenSSL::Crypto sqlite3)

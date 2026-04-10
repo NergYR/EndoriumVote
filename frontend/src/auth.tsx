@@ -16,6 +16,7 @@ interface AuthState {
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
+  changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -91,6 +92,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(null);
         setAccessToken(null);
         setRefreshToken(null);
+      },
+      changePassword: async (currentPassword: string, newPassword: string) => {
+        if (!accessToken) {
+          throw new Error("Session introuvable");
+        }
+        const response = await api.changePassword(accessToken, currentPassword, newPassword);
+        setUser(response.user);
       }
     }),
     [accessToken, loading, refreshToken, user]

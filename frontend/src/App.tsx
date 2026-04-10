@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import { ProtectedRoute } from "./components/Shell";
 import { AdminDashboard } from "./pages/AdminDashboard";
+import { ChangePasswordPage } from "./pages/ChangePasswordPage";
 import { ElectionWizardPage } from "./pages/ElectionWizardPage";
 import { ElectionsPage } from "./pages/ElectionsPage";
 import { GroupsPage } from "./pages/GroupsPage";
@@ -14,6 +15,9 @@ export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/change-password" element={<ProtectedRoute />}>
+        <Route index element={<ChangePasswordPage />} />
+      </Route>
       <Route path="/results/:slug" element={<PublicResultsPage />} />
       <Route element={<ProtectedRoute />}>
         <Route path="/my" element={<MyElectionsPage />} />

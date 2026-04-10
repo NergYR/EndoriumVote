@@ -13,6 +13,20 @@ export function PublicResultsPage() {
     return <div className="center-panel">Chargement des résultats…</div>;
   }
 
+  if (resultsQuery.isError) {
+    return (
+      <div className="public-page">
+        <div className="public-hero">
+          <div className="eyebrow">Résultats publics</div>
+          <h1>Accès indisponible</h1>
+        </div>
+        <div className="form-error">
+          {resultsQuery.error instanceof Error ? resultsQuery.error.message : "Impossible de charger ces résultats."}
+        </div>
+      </div>
+    );
+  }
+
   const results = resultsQuery.data;
   if (!results) {
     return <div className="center-panel">Résultats introuvables.</div>;

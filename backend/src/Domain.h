@@ -32,6 +32,7 @@ struct User {
     std::string passwordHash;
     Role role{Role::Voter};
     bool active{true};
+    bool mustChangePassword{false};
 };
 
 struct Group {
@@ -53,6 +54,7 @@ struct ElectionCategory {
     std::string name;
     std::string description;
     std::string imageUrl;
+    std::vector<std::string> excludedVoterIds;
     std::vector<Nominee> nominees;
 };
 
@@ -150,6 +152,7 @@ inline Json::Value toJson(const User &user) {
     value["displayName"] = user.displayName;
     value["role"] = roleToString(user.role);
     value["active"] = user.active;
+    value["mustChangePassword"] = user.mustChangePassword;
     return value;
 }
 
@@ -184,6 +187,11 @@ inline Json::Value toJson(const ElectionCategory &category) {
     value["name"] = category.name;
     value["description"] = category.description;
     value["imageUrl"] = category.imageUrl;
+    Json::Value excludedVoterIds(Json::arrayValue);
+    for (const auto &userId : category.excludedVoterIds) {
+        excludedVoterIds.append(userId);
+    }
+    value["excludedVoterIds"] = excludedVoterIds;
     Json::Value nominees(Json::arrayValue);
     for (const auto &nominee : category.nominees) {
         nominees.append(toJson(nominee));
