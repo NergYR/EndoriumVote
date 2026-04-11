@@ -53,22 +53,14 @@ jobs:
           grep -qi '^content-type: application/json' /tmp/endorium-me.headers
 
           token_json=$(curl -fsS -X POST -H 'Content-Type: application/json' -d '{"email":"superadmin@endorium.dev","password":"ChangeMe123!"}' http://127.0.0.1:8080/api/auth/login)
-          access_token=$(python3 - "$token_json" <<'PY'
-import json, sys
-print(json.loads(sys.argv[1])["accessToken"])
-PY
-)
+          access_token=$(echo "$token_json" | python3 -c "import json, sys; print(json.load(sys.stdin)['accessToken'])")
 
           upload_json=$(curl -fsS -X POST \
             -H 'Content-Type: application/json' \
             -H "Authorization: Bearer $access_token" \
             -d '{"fileName":"smoke.txt","contentBase64":"data:text/plain;base64,SGVsbG8="}' \
             http://127.0.0.1:8080/api/admin/uploads)
-          upload_url=$(python3 - "$upload_json" <<'PY'
-import json, sys
-print(json.loads(sys.argv[1])["url"])
-PY
-)
+          upload_url=$(echo "$upload_json" | python3 -c "import json, sys; print(json.load(sys.stdin)['url'])")
 
           curl -fsS "http://127.0.0.1:8080$upload_url" >/tmp/endorium-upload.txt
           grep -q 'Hello' /tmp/endorium-upload.txt
