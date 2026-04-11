@@ -17,6 +17,7 @@ RUN apt-get update \
         libjsoncpp-dev \
         uuid-dev \
         zlib1g-dev \
+        libpq-dev \
         libssl-dev \
         libsqlite3-dev \
     && rm -rf /var/lib/apt/lists/*
@@ -33,6 +34,7 @@ RUN apt-get update \
         libdrogon1t64 \
         libjsoncpp26 \
         zlib1g \
+        libpq5 \
         libsqlite3-0 \
         libssl3t64 \
         ca-certificates \
