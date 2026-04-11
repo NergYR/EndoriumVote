@@ -45,3 +45,28 @@ case "$TARGET" in
 esac
 
 echo "==> Compilation terminee"
+
+# Push un tag de build avec version incrémentée
+echo "==> Création et push du tag de build"
+cd "$ROOT_DIR"
+
+# Lire le numéro de build actuel
+if [[ -f VERSION ]]; then
+  BUILD_NUM=$(cat VERSION)
+else
+  BUILD_NUM=0
+fi
+
+# Incrémenter le numéro
+BUILD_NUM=$((BUILD_NUM + 1))
+
+# Créer le tag
+BUILD_TAG="v0.0.$BUILD_NUM"
+
+# Sauvegarder le nouveau numéro
+echo "$BUILD_NUM" > VERSION
+
+# Pousser le tag
+git tag "$BUILD_TAG"
+git push origin "$BUILD_TAG"
+echo "✓ Tag $BUILD_TAG créé et pushé (build #$BUILD_NUM)"
