@@ -18,6 +18,10 @@ RUN apt-get update \
         uuid-dev \
         zlib1g-dev \
         libpq-dev \
+        default-libmysqlclient-dev \
+        libbrotli-dev \
+        libhiredis-dev \
+        libyaml-cpp-dev \
         libssl-dev \
         libsqlite3-dev \
     && rm -rf /var/lib/apt/lists/*
@@ -32,9 +36,6 @@ ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         libdrogon1t64 \
-        libjsoncpp26 \
-        zlib1g \
-        libpq5 \
         libsqlite3-0 \
         libssl3t64 \
         ca-certificates \
