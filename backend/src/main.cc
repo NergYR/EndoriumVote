@@ -70,13 +70,13 @@ std::optional<fs::path> resolveRelativePath(const fs::path &root, const std::str
     return (root / normalized).lexically_normal();
 }
 
-HttpResponsePtr fileResponseIfExists(const fs::path &fullPath, const HttpRequestPtr &request) {
+HttpResponsePtr fileResponseIfExists(const fs::path &fullPath) {
     std::error_code errorCode;
     if (!fs::is_regular_file(fullPath, errorCode)) {
         return {};
     }
 
-    return HttpResponse::newFileResponse(fullPath.string(), "", CT_NONE, "", request);
+    return HttpResponse::newFileResponse(fullPath.string(), "", CT_NONE, "");
 }
 
 std::string detectDocumentRoot() {
@@ -403,7 +403,7 @@ int main() {
                 return;
             }
 
-            if (const auto response = fileResponseIfExists(*resolvedPath, request)) {
+            if (const auto response = fileResponseIfExists(*resolvedPath)) {
                 callback(response);
                 return;
             }
@@ -477,14 +477,14 @@ int main() {
 
             const auto publicPath = resolveRelativePath(fs::path(documentRoot), relativePath);
             if (publicPath.has_value()) {
-                if (const auto response = fileResponseIfExists(*publicPath, request)) {
+                if (const auto response = fileResponseIfExists(*publicPath)) {
                     callback(response);
                     return;
                 }
             }
 
             const auto indexPath = fs::path(documentRoot) / "index.html";
-            if (const auto response = fileResponseIfExists(indexPath, request)) {
+            if (const auto response = fileResponseIfExists(indexPath)) {
                 callback(response);
                 return;
             }
