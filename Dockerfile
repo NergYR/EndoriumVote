@@ -15,6 +15,7 @@ RUN apt-get update \
         pkg-config \
         libdrogon-dev \
         libjsoncpp-dev \
+        uuid-dev \
         libssl-dev \
         libsqlite3-dev \
     && rm -rf /var/lib/apt/lists/*
