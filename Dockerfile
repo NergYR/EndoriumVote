@@ -14,6 +14,7 @@ RUN apt-get update \
         ninja-build \
         pkg-config \
         libdrogon-dev \
+        libjsoncpp-dev \
         libssl-dev \
         libsqlite3-dev \
     && rm -rf /var/lib/apt/lists/*
@@ -28,6 +29,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         libdrogon1t64 \
+        libjsoncpp1t64 \
         libsqlite3-0 \
         libssl3t64 \
         ca-certificates \
