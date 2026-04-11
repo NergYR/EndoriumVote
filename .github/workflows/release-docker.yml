@@ -1,0 +1,116 @@
+name: Release Docker image
+
+on:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  verify-image:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build image locally
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          platforms: linux/amd64
+          load: true
+          tags: endoriumvote/endorium-vote:verify
+
+      - name: Smoke test container
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/endoriumvote-storage"
+          cid=$(docker run -d -p 8080:8080 -v "$RUNNER_TEMP/endoriumvote-storage:/app/storage" endoriumvote/endorium-vote:verify)
+          cleanup() {
+            docker rm -f "$cid" >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+
+          for _ in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8080/ >/tmp/endorium-index.html; then
+              break
+            fi
+            sleep 1
+          done
+
+          curl -fsS http://127.0.0.1:8080/ >/tmp/endorium-index.html
+          grep -qi '<html' /tmp/endorium-index.html
+
+          curl -fsS http://127.0.0.1:8080/login >/tmp/endorium-login.html
+          grep -qi '<html' /tmp/endorium-login.html
+
+          curl -sS -D /tmp/endorium-me.headers -o /tmp/endorium-me.json http://127.0.0.1:8080/api/auth/me
+          grep -q '^HTTP/.* 401' /tmp/endorium-me.headers
+          grep -qi '^content-type: application/json' /tmp/endorium-me.headers
+
+          token_json=$(curl -fsS -X POST -H 'Content-Type: application/json' -d '{"email":"superadmin@endorium.dev","password":"ChangeMe123!"}' http://127.0.0.1:8080/api/auth/login)
+          access_token=$(python3 - "$token_json" <<'PY'
+import json, sys
+print(json.loads(sys.argv[1])["accessToken"])
+PY
+)
+
+          upload_json=$(curl -fsS -X POST \
+            -H 'Content-Type: application/json' \
+            -H "Authorization: Bearer $access_token" \
+            -d '{"fileName":"smoke.txt","contentBase64":"data:text/plain;base64,SGVsbG8="}' \
+            http://127.0.0.1:8080/api/admin/uploads)
+          upload_url=$(python3 - "$upload_json" <<'PY'
+import json, sys
+print(json.loads(sys.argv[1])["url"])
+PY
+)
+
+          curl -fsS "http://127.0.0.1:8080$upload_url" >/tmp/endorium-upload.txt
+          grep -q 'Hello' /tmp/endorium-upload.txt
+
+  publish-image:
+    runs-on: ubuntu-latest
+    needs: verify-image
+    permissions:
+      contents: read
+    env:
+      IMAGE_NAME: endoriumvote/endorium-vote
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Extract Docker metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE_NAME }}
+          tags: |
+            type=raw,value=${{ github.ref_name }}
+            type=semver,pattern={{version}},value=${{ github.ref_name }}
+            type=raw,value=latest,enable=${{ !contains(github.ref_name, '-') }}
+
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

@@ -1,7 +1,11 @@
 #include <functional>
+#include <filesystem>
 #include <memory>
+#include <optional>
 #include <stdexcept>
 #include <string>
+#include <string_view>
+#include <system_error>
 #include <vector>
 
 #include <drogon/HttpAppFramework.h>
@@ -12,7 +16,11 @@
 using namespace drogon;
 using namespace endorium;
 
+namespace fs = std::filesystem;
+
 namespace {
+
+constexpr std::string_view kUploadRoot = "storage/uploads";
 
 HttpResponsePtr jsonResponse(const Json::Value &payload, HttpStatusCode status = k200OK) {
     auto response = HttpResponse::newHttpJsonResponse(payload);
@@ -46,6 +54,48 @@ Json::Value parseJson(const HttpRequestPtr &request) {
     return *json;
 }
 
+std::optional<fs::path> resolveRelativePath(const fs::path &root, const std::string &relativePath) {
+    fs::path requested(relativePath);
+    if (requested.is_absolute()) {
+        return std::nullopt;
+    }
+
+    const auto normalized = requested.lexically_normal();
+    for (const auto &part : normalized) {
+        if (part == "..") {
+            return std::nullopt;
+        }
+    }
+
+    return (root / normalized).lexically_normal();
+}
+
+HttpResponsePtr fileResponseIfExists(const fs::path &fullPath, const HttpRequestPtr &request) {
+    std::error_code errorCode;
+    if (!fs::is_regular_file(fullPath, errorCode)) {
+        return {};
+    }
+
+    return HttpResponse::newFileResponse(fullPath.string(), "", CT_NONE, "", request);
+}
+
+std::string detectDocumentRoot() {
+    const fs::path candidates[] = {
+        fs::path("public"),
+        fs::path("../frontend/dist"),
+        fs::path("../public")
+    };
+
+    for (const auto &candidate : candidates) {
+        std::error_code errorCode;
+        if (fs::exists(candidate / "index.html", errorCode)) {
+            return candidate.string();
+        }
+    }
+
+    return "public";
+}
+
 User requireUser(const std::shared_ptr<AppState> &state, const HttpRequestPtr &request) {
     auto user = state->userFromAccessToken(bearerToken(request));
     if (!user.has_value()) {
@@ -64,8 +114,10 @@ void requireAdmin(const User &user) {
 
 int main() {
     auto state = std::make_shared<AppState>();
+    const auto documentRoot = detectDocumentRoot();
     app().setLogLevel(trantor::Logger::kInfo);
     app().addListener("0.0.0.0", 8080);
+    app().setDocumentRoot(documentRoot);
     app().setUploadPath("storage/uploads");
 
     app().registerPostHandlingAdvice([](const HttpRequestPtr &, const HttpResponsePtr &response) {
@@ -341,6 +393,26 @@ int main() {
         {Post, Options});
 
     app().registerHandler(
+        "/uploads/{1:path}",
+        [](const HttpRequestPtr &request,
+           std::function<void(const HttpResponsePtr &)> &&callback,
+           const std::string &relativePath) {
+            const auto resolvedPath = resolveRelativePath(fs::path(kUploadRoot), relativePath);
+            if (!resolvedPath.has_value()) {
+                callback(errorResponse("Fichier introuvable", k404NotFound));
+                return;
+            }
+
+            if (const auto response = fileResponseIfExists(*resolvedPath, request)) {
+                callback(response);
+                return;
+            }
+
+            callback(errorResponse("Fichier introuvable", k404NotFound));
+        },
+        {Get, Options});
+
+    app().registerHandler(
         "/api/my/elections",
         [state](const HttpRequestPtr &request, std::function<void(const HttpResponsePtr &)> &&callback) {
             try {
@@ -389,14 +461,37 @@ int main() {
 
     app().registerHandler(
         "/{1:path}",
-        [](const HttpRequestPtr &request, std::function<void(const HttpResponsePtr &)> &&callback, const std::string &) {
+        [documentRoot](const HttpRequestPtr &request,
+           std::function<void(const HttpResponsePtr &)> &&callback,
+           const std::string &relativePath) {
             if (request->method() == Options) {
                 callback(jsonResponse(Json::Value(Json::objectValue)));
                 return;
             }
+
+            const auto requestPath = request->path();
+            if (requestPath == "/api" || requestPath.rfind("/api/", 0) == 0) {
+                callback(errorResponse("Route introuvable", k404NotFound));
+                return;
+            }
+
+            const auto publicPath = resolveRelativePath(fs::path(documentRoot), relativePath);
+            if (publicPath.has_value()) {
+                if (const auto response = fileResponseIfExists(*publicPath, request)) {
+                    callback(response);
+                    return;
+                }
+            }
+
+            const auto indexPath = fs::path(documentRoot) / "index.html";
+            if (const auto response = fileResponseIfExists(indexPath, request)) {
+                callback(response);
+                return;
+            }
+
             callback(errorResponse("Route introuvable", k404NotFound));
         },
-        {Options});
+        {Get, Options});
 
     app().run();
 }
