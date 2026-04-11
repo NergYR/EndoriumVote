@@ -16,6 +16,7 @@ RUN apt-get update \
         libdrogon-dev \
         libjsoncpp-dev \
         uuid-dev \
+        zlib1g-dev \
         libssl-dev \
         libsqlite3-dev \
     && rm -rf /var/lib/apt/lists/*
@@ -31,6 +32,7 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         libdrogon1t64 \
         libjsoncpp26 \
+        zlib1g \
         libsqlite3-0 \
         libssl3t64 \
         ca-certificates \
