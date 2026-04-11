@@ -29,7 +29,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         libdrogon1t64 \
-        libjsoncpp1 \
+        libjsoncpp26 \
         libsqlite3-0 \
         libssl3t64 \
         ca-certificates \
