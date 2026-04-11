@@ -22,14 +22,14 @@ jobs:
           file: ./Dockerfile
           platforms: linux/amd64
           load: true
-          tags: endoriumvote/endorium-vote:verify
+          tags: nergyr/endorium-vote:verify
 
       - name: Smoke test container
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/endoriumvote-storage"
-          cid=$(docker run -d -p 8080:8080 -v "$RUNNER_TEMP/endoriumvote-storage:/app/storage" endoriumvote/endorium-vote:verify)
+          cid=$(docker run -d -p 8080:8080 -v "$RUNNER_TEMP/endoriumvote-storage:/app/storage" nergyr/endorium-vote:verify)
           cleanup() {
             docker rm -f "$cid" >/dev/null 2>&1 || true
           }
@@ -71,7 +71,7 @@ jobs:
     permissions:
       contents: read
     env:
-      IMAGE_NAME: endoriumvote/endorium-vote
+      IMAGE_NAME: nergyr/endorium-vote
     steps:
       - name: Checkout
         uses: actions/checkout@v4

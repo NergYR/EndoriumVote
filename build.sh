@@ -67,6 +67,8 @@ BUILD_TAG="v0.0.$BUILD_NUM"
 echo "$BUILD_NUM" > VERSION
 
 # Pousser le tag
+git add .
+git commit -m "$BUILD_TAG"
 git tag "$BUILD_TAG"
 git push origin "$BUILD_TAG"
 echo "✓ Tag $BUILD_TAG créé et pushé (build #$BUILD_NUM)"
