@@ -1,0 +1,21 @@
+name: endorium-vote
+
+services:
+  endorium-vote:
+    image: endoriumvote/endorium-vote:${ENDORIUM_VOTE_TAG:-latest}
+    container_name: endorium-vote
+    restart: unless-stopped
+    volumes:
+      - endoriumvote-data:/app/storage
+    expose:
+      - "8080"
+    networks:
+      - edge
+
+volumes:
+  endoriumvote-data:
+
+networks:
+  edge:
+    external: true
+    name: edge
